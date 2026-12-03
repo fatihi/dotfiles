@@ -9,7 +9,7 @@ Each top-level folder is a *package* whose contents mirror `$HOME`:
 | `bash`  | `.bashrc` (big shared history, fzf, zoxide, eza aliases `ll`/`la`/`lt` (plain `ls` stays GNU ls), mise, wezterm shell integration), `.profile` (`EDITOR=nvim`), `.inputrc` (case-insensitive completion, Up/Down prefix history search) |
 | `git`   | `.gitconfig` (user, `main` default branch, ff-only pull, auto upstream on push, zdiff3 conflicts, rerere) |
 | `awesome` | `.config/awesome/rc.lua` + `modules/` (see below), `.config/awesome/themes/theme.lua` (Dracula) |
-| `wezterm` | `.config/wezterm/wezterm.lua` (font with current Nerd Font icons, Dracula colours, tab bar with leader/copy/search/resize mode indicator, visual bell, dimmed inactive panes, pane/tab keys on `Ctrl+a` leader incl. resize mode (`Ctrl+a r`, then `h/j/k/l` or arrows, Shift = bigger steps, Esc/Enter/q leaves), copy mode, search, quick select, pane picker/swap, tab moving; `Ctrl+h/j/k/l` move between panes, handed to Neovim when it runs in the pane; `Ctrl+Arrow` keys stay with the program in the pane (word jumps in bash, Claude Code), Neovim resizes splits/panes with them; links open on Ctrl+click) |
+| `wezterm` | `.config/wezterm/wezterm.lua` (JetBrains Mono with Nerd Font icons and a Noto CJK fallback, Dracula colours, tab bar with leader/copy/search/resize mode indicator, visual bell, dimmed inactive panes, pane/tab keys on `Ctrl+a` leader incl. resize mode (`Ctrl+a r`, then `h/j/k/l` or arrows, Shift = bigger steps, Esc/Enter/q leaves), copy mode, search, quick select, pane picker/swap, tab moving; `Ctrl+h/j/k/l` move between panes, handed to Neovim when it runs in the pane; `Ctrl+Arrow` keys stay with the program in the pane (word jumps in bash, Claude Code), Neovim resizes splits/panes with them; `Ctrl+Backspace` sends `Alt+Backspace` to delete the previous word in Bash; links open on Ctrl+click) |
 | `nvim` | `.config/nvim/` (see [Neovim](#neovim) below) |
 | `mise` | `.config/mise/config.toml` (global tool versions: Odin, which isn't in the openSUSE repos; projects pin their own in `mise.toml`) |
 | `lazygit` | `.config/lazygit/config.yml` (Dracula colours; `e` opens the file in the surrounding Neovim) |
@@ -28,8 +28,8 @@ sudo zypper install git stow awesome awesome-vicious awesome-freedesktop \
                     wezterm rofi flameshot picom light-locker polkit-gnome NetworkManager-applet autorandr arandr \
                     brightnessctl playerctl wireplumber pulseaudio-utils \
                     gtk3-metatheme-dracula gtk4-metatheme-dracula fzf zoxide eza \
-                    neovim ripgrep fd gcc tree-sitter xclip lazygit nerdfonts-symbolsonly-fonts npm rustup clang \
-                    docker docker-compose docker-buildx
+                    neovim ripgrep fd gcc tree-sitter xclip lazygit npm rustup clang \
+                    nerdfonts-symbolsonly-fonts google-noto-sans-jp-mono-fonts docker docker-compose docker-buildx
 git clone <repo-url> ~/Projects/dotfiles
 ~/Projects/dotfiles/install.sh
 ```

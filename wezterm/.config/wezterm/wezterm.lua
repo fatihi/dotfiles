@@ -6,13 +6,13 @@ local wezterm = require("wezterm")
 local act = wezterm.action
 local config = wezterm.config_builder()
 
--- Font (JetBrains Mono ships with wezterm; DejaVu as fallback). Icons come from
--- the system's Symbols Nerd Font: the copy built into wezterm is older and lacks
--- newer icons (e.g. some used by Neovim plugins).
+-- JetBrains Mono ships with wezterm. Use the system's Symbols Nerd Font for
+-- newer icons, DejaVu for general fallback and Noto for CJK and fullwidth glyphs.
 config.font = wezterm.font_with_fallback({
   "JetBrains Mono",
   "Symbols Nerd Font Mono",
   "DejaVu Sans Mono",
+  "Noto Sans Mono CJK JP",
 })
 config.font_size = 11.0
 
@@ -84,6 +84,8 @@ config.scrollback_lines = 10000
 -- Panes and tabs: press Ctrl+a, then a key below (within 2 seconds)
 config.leader = { key = "a", mods = "CTRL", timeout_milliseconds = 2000 }
 config.keys = {
+  -- Alt+Backspace deletes the previous word in readline and other line editors.
+  { key = "Backspace", mods = "CTRL", action = act.SendKey({ key = "Backspace", mods = "ALT" }) },
   -- Split: - = new pane below, | = new pane to the right
   { key = "-", mods = "LEADER", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
   { key = "|", mods = "LEADER|SHIFT", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },

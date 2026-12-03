@@ -20,6 +20,7 @@ required_pkgs=(
   awesome awesome-vicious awesome-freedesktop                      # window manager + bar widgets + menu
   wezterm rofi flameshot picom                                     # terminal, launcher, screenshots, compositor
   nerdfonts-symbolsonly-fonts                                      # current Nerd Font icons for wezterm/Neovim
+  google-noto-sans-jp-mono-fonts                                     # CJK and fullwidth fallback for wezterm
   light-locker polkit-gnome NetworkManager-applet autorandr arandr # screen lock, polkit agent, network tray, monitor setup
   brightnessctl playerctl wireplumber pulseaudio-utils             # brightness, media, wpctl, pactl
   gtk3-metatheme-dracula gtk4-metatheme-dracula                    # GTK themes
