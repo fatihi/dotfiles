@@ -91,7 +91,7 @@ Keys beyond the awesome defaults (`Mod4+F1` lists everything):
 | Brightness keys | `brightnessctl` |
 | `Mod4+Shift+q` | power menu (replaces the instant quit) |
 | `XF86Display` (Fn key) / `Mod4+Shift+o` | autorandr: next monitor profile / re-apply the matching one |
-| `Mod4+Alt+h/l` / `Mod4+Alt+k/j` | resize window: narrower/wider, shorter/taller (tiled: changes the split and the window's share of its stack) |
+| `Mod4+Alt+h/j/k/l` | resize window: move a tiled divider left/down/up/right, regardless of which side has focus; floating windows resize from their bottom-right corner |
 | `Mod4+Shift+Left/Right` | move window to the previous/next tag and follow it |
 | `Mod4+Shift` + left-drag | resize window with the mouse (works with touchpad tap-and-drag) |
 | `Mod4+Ctrl+Escape` | lock screen |

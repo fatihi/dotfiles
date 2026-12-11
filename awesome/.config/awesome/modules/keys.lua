@@ -143,7 +143,7 @@ local globalkeys = gears.table.join(
               { description = "focus the previous screen", group = "screen" }),
 
     -- Layout
-    -- Master width: Mod4+Alt+h/l (resize keys, client group)
+    -- Move a tiled divider: Mod4+Alt+h/j/k/l (resize keys, client group)
     awful.key({ modkey, "Control", "Shift" }, "h", function() awful.tag.incnmaster( 1, nil, true) end,
               { description = "increase the number of master clients", group = "layout" }),
     awful.key({ modkey, "Control", "Shift" }, "l", function() awful.tag.incnmaster(-1, nil, true) end,
@@ -267,40 +267,42 @@ root.keys(globalkeys)
 
 -- Resize the focused window from the keyboard (Mod4+Alt+h/j/k/l).
 --   Floating: h/l = narrower/wider, k/j = shorter/taller, in steps scaled for the screen.
---   Tiled:    h/l = narrower/wider, k/j = shorter/taller, by moving the main split
---             (the key along the split's direction) or the window's share of its stack.
+--   Tiled:    h/j/k/l move a divider left/down/up/right, regardless of which side has focus.
 local resize_step_px     = 40  -- at 96 DPI
 local resize_step_factor = 0.05
 
 local function resize(c, key)
-    local floating = c.floating
-        or awful.layout.get(c.screen) == awful.layout.suit.floating
-    if floating then
-        local step = beautiful.xresources.apply_dpi(resize_step_px, c.screen)
-        local dw, dh = 0, 0
-        if key == "h" then dw = -step
-        elseif key == "l" then dw = step
-        elseif key == "k" then dh = -step
-        elseif key == "j" then dh = step end
-        c:relative_move(0, 0, dw, dh)
-    else
-        -- tile/tile.left split left|right (h/l move it); tile.bottom/tile.top split
-        -- top|bottom (k/j move it). The other pair resizes the window within its stack.
-        local layout = awful.layout.get(c.screen)
-        local split_is_vertical = layout == awful.layout.suit.tile.bottom
-            or layout == awful.layout.suit.tile.top
-        local along_split = split_is_vertical == (key == "k" or key == "j")
-        local grow = key == "l" or key == "j"
-        local delta = grow and resize_step_factor or -resize_step_factor
-        if along_split then
-            -- Column 0 is the main area: growing it means a bigger main factor,
-            -- growing a window in the stack means a smaller one.
-            local idx = awful.client.idx(c)
-            local in_main = idx and idx.col == 0
-            awful.tag.incmwfact(in_main and delta or -delta)
-        else
-            awful.client.incwfact(delta, c)
-        end
+    local s = c.screen
+    local layout = awful.layout.get(s)
+    local vertical = key == "k" or key == "j"
+    local forward = key == "l" or key == "j"
+    if c.floating or layout == awful.layout.suit.floating then
+        local step = beautiful.xresources.apply_dpi(resize_step_px, s)
+        local delta = forward and step or -step
+        c:relative_move(0, 0, vertical and 0 or delta, vertical and delta or 0)
+        return
+    end
+
+    local tile = awful.layout.suit.tile
+    if layout ~= tile and layout ~= tile.left and layout ~= tile.bottom and layout ~= tile.top then return end
+    local idx = awful.client.idx(c)
+    if not idx then return end
+
+    local t = s.selected_tag
+    local delta = forward and resize_step_factor or -resize_step_factor
+    local split_along_y = layout == tile.bottom or layout == tile.top
+    if vertical == split_along_y then
+        if t.master_count == 0 or #awful.client.tiled(s) <= t.master_count then return end
+        -- The main divider has one screen direction, independent of client focus.
+        local master_at_end = layout == tile.left or layout == tile.top
+        awful.tag.incmwfact(master_at_end and -delta or delta, t)
+    elseif idx.num > 1 then
+        -- Move the trailing divider, or the leading one for the last tile in the group.
+        if idx.idx == idx.num then delta = -delta end
+        local factors = t.windowfact and t.windowfact[idx.col]
+        local factor = factors and factors[idx.idx] or 1
+        -- Awesome's incwfact can otherwise leave a negative size factor.
+        if factor + delta > 0 then awful.client.incwfact(delta, c) end
     end
 end
 
@@ -308,7 +310,7 @@ end
 local first_client_key = #awful.key.hotkeys + 1
 
 local resize_keys = {}
-for key, description in pairs({ h = "narrower", l = "wider", k = "shorter", j = "taller" }) do
+for key, description in pairs({ h = "left", l = "right", k = "up", j = "down" }) do
     resize_keys = gears.table.join(resize_keys,
         awful.key({ modkey, "Mod1" }, key, function(c) resize(c, key) end,
                   { description = "resize window: " .. description, group = "client" }))
