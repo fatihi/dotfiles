@@ -65,6 +65,9 @@ end)
 
 -- {{{ New windows
 client.connect_signal("manage", function(c)
+    -- Keep the current master; append new windows to the stack.
+    if not awesome.startup then awful.client.setslave(c) end
+
     -- Prevent windows from being unreachable after the screen count changes
     if awesome.startup
         and not c.size_hints.user_position
