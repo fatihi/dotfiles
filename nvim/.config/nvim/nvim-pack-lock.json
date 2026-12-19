@@ -42,6 +42,10 @@
       "rev": "f1e186e44d3b7f9ae918008e2c28ce37c6023d2d",
       "src": "https://github.com/lukas-reineke/indent-blankline.nvim"
     },
+    "intellij-lsp.nvim": {
+      "rev": "ceed046c2e058696d20c30744bb6325cb430db3f",
+      "src": "https://github.com/JetBrains/intellij-lsp.nvim"
+    },
     "lazydev.nvim": {
       "rev": "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d",
       "src": "https://github.com/folke/lazydev.nvim"

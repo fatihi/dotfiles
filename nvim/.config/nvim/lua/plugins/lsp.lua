@@ -6,6 +6,7 @@ pack.add({
   gh("mason-org/mason.nvim"), -- installs language servers and tools (:Mason)
   gh("neovim/nvim-lspconfig"), -- default settings for each language server
   gh("mason-org/mason-lspconfig.nvim"), -- enables the servers mason installed
+  gh("JetBrains/intellij-lsp.nvim"), -- Java and Kotlin, manages its own server
   gh("folke/lazydev.nvim"), -- knows the Neovim Lua API when editing this config
   gh("DrKJeff16/wezterm-types"), -- the same for the wezterm config (via lazydev)
   gh("b0o/SchemaStore.nvim"), -- JSON/YAML schemas for jsonls and yamlls
@@ -31,6 +32,7 @@ local servers = {
   "ruff", -- Python: lint (as a server) and format (via conform below)
   "ols", -- Odin (finds the compiler and its core/vendor libraries via `odin` on PATH, from mise)
   -- Rust: rust-analyzer comes from rustup and is started by rustaceanvim (lua/plugins/rust.lua)
+  -- Java and Kotlin: IntelliJ LSP (see below)
 }
 local tools = { "stylua", "shellcheck", "shfmt", "debugpy", "codelldb" } -- formatters, linters, debuggers (lua/plugins/debug.lua)
 -- Formatted on save. Not listed: JSON, YAML, TOML, which their language server
@@ -51,7 +53,8 @@ local linters_by_ft = {
 require("mason").setup()
 require("mason-lspconfig").setup({
   ensure_installed = servers,
-  automatic_enable = { exclude = { "stylua" } }, -- stylua runs through conform, not as a server
+  -- stylua runs through conform; IntelliJ LSP handles Java and Kotlin.
+  automatic_enable = { exclude = { "stylua", "jdtls", "kotlin_lsp", "kotlin_language_server" } },
 })
 local registry = require("mason-registry")
 registry.refresh(function()
@@ -294,3 +297,41 @@ map("n", "<leader>xs", "<cmd>Trouble symbols toggle<cr>", { desc = "Symbols" })
 map("n", "<leader>xl", "<cmd>Trouble lsp toggle win.position=right<cr>", { desc = "LSP definitions/references" })
 map("n", "<leader>xq", "<cmd>Trouble qflist toggle<cr>", { desc = "Quickfix list" })
 map("n", "<leader>xL", "<cmd>Trouble loclist toggle<cr>", { desc = "Location list" })
+
+-- setup() downloads the server bundle, so only call it for a Java/Kotlin
+-- project. Check at startup too, so the build can import before a source file opens.
+local intellij_group = vim.api.nvim_create_augroup("intellij_setup", { clear = true })
+local function setup_intellij()
+  vim.api.nvim_del_augroup_by_id(intellij_group)
+  require("intellij-lsp").setup({
+    colorscheme = false, -- Dracula
+    git = false, -- gitsigns and lazygit
+    single_key_select = false, -- Snacks owns vim.ui.select
+    autotrigger = false, -- blink.cmp handles completion and signature help
+    completeopt = false,
+    enter_accepts_completion = false,
+    signature_help = false,
+    references = false, -- keep the shared LSP mappings and highlights
+    document_highlight = false,
+    keymaps = { prefix = "<localleader>" }, -- don't shadow the existing debug keys
+  })
+end
+vim.api.nvim_create_autocmd("VimEnter", {
+  group = intellij_group,
+  once = true,
+  callback = function()
+    local cwd = vim.uv.cwd()
+    if vim.fn.argc() == 0 and cwd and require("intellij-lsp.client").find_build_root(cwd) then
+      setup_intellij()
+    end
+  end,
+})
+vim.api.nvim_create_autocmd("FileType", {
+  group = intellij_group,
+  pattern = { "java", "kotlin" },
+  callback = function(ev)
+    if vim.bo[ev.buf].buftype == "" and require("intellij-lsp.client").find_root(ev.buf) then
+      setup_intellij()
+    end
+  end,
+})

@@ -120,6 +120,15 @@ need `npm`, the Python ones and debugpy `python3`). Rust uses the toolchain from
 codelldb from mason for debugging. Odin uses the compiler from mise (`odin` must be on
 PATH, as it is in a shell with mise active) and ols + odinfmt from mason.
 
+Java and Kotlin use [IntelliJ LSP](https://github.com/JetBrains/intellij-lsp.nvim).
+It downloads the server bundle on first use in a Java/Kotlin project (including
+starting Neovim in a Maven or Gradle project without opening a source file).
+Review the EULA and choose your usage-statistics preference when prompted.
+The plugin is pre-alpha; the server needs an IntelliJ IDEA Ultimate subscription
+once the 30-day trial ends. Run `:checkhealth intellij-lsp` for setup status or
+`:IntellijLspLicense` to manage activation. In Java/Kotlin buffers, `\rr` runs the
+main class and `\rd` starts it under the debugger.
+
 | File | Contents |
 |------|----------|
 | `init.lua` | loads the modules below in order |
