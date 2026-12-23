@@ -15,9 +15,9 @@ done
 
 # Packages the configs use (checked by what they provide, so "npm" is met by
 # e.g. npm26). Missing ones are only reported (the links still work,
-# but e.g. awesome falls back to its default config without vicious/freedesktop).
+# but e.g. awesome falls back to its default config without awesome-freedesktop).
 required_pkgs=(
-  awesome awesome-vicious awesome-freedesktop                      # window manager + bar widgets + menu
+  awesome awesome-freedesktop                                      # window manager + menu
   wezterm rofi flameshot picom                                     # terminal, launcher, screenshots, compositor
   nerdfonts-symbolsonly-fonts                                      # current Nerd Font icons for wezterm/Neovim
   google-noto-sans-jp-mono-fonts                                     # CJK and fullwidth fallback for wezterm

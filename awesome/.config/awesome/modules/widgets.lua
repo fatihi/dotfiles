@@ -5,7 +5,6 @@ local gears     = require("gears")
 local wibox     = require("wibox")
 local beautiful = require("beautiful")
 local naughty   = require("naughty")
-local vicious   = require("vicious")
 local GLib      = require("lgi").GLib
 
 local dpi = beautiful.xresources.apply_dpi
@@ -102,11 +101,42 @@ widgets.calendar = awful.widget.calendar_popup.month({
 widgets.calendar:attach(widgets.clock, "tr", { on_hover = false })
 -- }}}
 
--- CPU usage
-widgets.cpu = wibox.widget.textbox()
-vicious.register(widgets.cpu, vicious.widgets.cpu, function(_, args)
-    return label("cpu", args[1] .. "%")
-end, 2)
+local function read_line(path)
+    local f = io.open(path)
+    if not f then return nil end
+    local line = f:read("l")
+    f:close()
+    return line
+end
+
+-- Aggregate CPU usage over the last interval, not since boot.
+widgets.cpu = wibox.widget.textbox(label("cpu", "?"))
+local last_total, last_idle
+local function update_cpu()
+    local line = read_line("/proc/stat")
+    local counters = line and line:match("^cpu%s+(.+)")
+    if not counters then return end
+
+    local total, idle, fields = 0, 0, 0
+    for counter in counters:gmatch("%S+") do
+        fields = fields + 1
+        if fields > 8 then break end  -- guest and guest_nice are already counted
+        local ticks = tonumber(counter)
+        if not ticks then return end
+        total = total + ticks
+        if fields == 4 or fields == 5 then idle = idle + ticks end  -- idle and iowait
+    end
+    if fields < 4 then return end
+
+    if last_total and total > last_total then
+        local elapsed = total - last_total
+        local busy = elapsed - (idle - last_idle)
+        local pct = (100 * busy) // elapsed
+        widgets.cpu:set_markup(label("cpu", math.max(0, math.min(100, pct)) .. "%"))
+    end
+    last_total, last_idle = total, idle
+end
+gears.timer({ timeout = 2, autostart = true, call_now = true, callback = update_cpu })
 
 -- {{{ Battery: red below 20%, yellow below 50%, green otherwise.
 -- "+" = charging, "-" = discharging. Warns once at 10% and once at 5% while discharging;
@@ -119,35 +149,56 @@ local function find_battery()
     local base = "/sys/class/power_supply/"
     local ok, dir = pcall(GLib.Dir.open, base, 0)
     if not ok or not dir then return nil end
-    local function read(path)
-        local f = io.open(path)
-        if not f then return nil end
-        local v = f:read("l")
-        f:close()
-        return v
-    end
-    local found
+    -- No dir:close(): lgi closes it when garbage-collected.
     for name in function() return dir:read_name() end do
-        if read(base .. name .. "/type") == "Battery"
-            and read(base .. name .. "/scope") ~= "Device" then
-            found = name
-            break
+        local path = base .. name .. "/"
+        if read_line(path .. "type") == "Battery"
+            and read_line(path .. "scope") ~= "Device"
+            and read_line(path .. "present") ~= "0" then
+            return path
         end
     end
-    -- No dir:close(): lgi closes it when garbage-collected, and closing it
-    -- here as well frees it twice and crashes awesome.
-    return found
 end
 
-local battery_name = find_battery()
+local battery_path = find_battery()
 local battery_warn_levels = { 10, 5 }
 local battery_warned = {}
 
-widgets.battery = battery_name and wibox.widget.textbox() or nil
-if widgets.battery then vicious.register(widgets.battery, vicious.widgets.bat, function(_, args)
-    local state, pct = args[1], args[2] or 0
-    local time = args[3] ~= "N/A" and args[3] or nil  -- "hh:mm" left, unknown right after unplugging
-    local discharging = state == "-"
+local function battery_number(attr)
+    return tonumber(read_line(battery_path .. attr))
+end
+
+local function battery_capacity()
+    local pct = battery_number("capacity")
+    if pct then return pct end
+    -- Some drivers only expose raw energy or charge counters.
+    for _, kind in ipairs({ "energy", "charge" }) do
+        local remaining, full = battery_number(kind .. "_now"), battery_number(kind .. "_full")
+        if remaining and full and full > 0 then return 100 * remaining / full end
+    end
+end
+
+-- Only divide matching units: energy/power or charge/current, both in hours.
+local function battery_time_left()
+    local remaining, rate = battery_number("energy_now"), battery_number("power_now")
+    if not remaining or not rate or rate == 0 then
+        remaining, rate = battery_number("charge_now"), battery_number("current_now")
+    end
+    if not remaining or remaining < 0 or not rate or rate == 0 then return nil end
+    local minutes = math.floor(60 * remaining / math.abs(rate))
+    return string.format("%02d:%02d", minutes // 60, minutes % 60)
+end
+
+local function update_battery()
+    local pct = battery_capacity()
+    if not pct or read_line(battery_path .. "present") == "0" then
+        widgets.battery:set_markup(label("bat", "?"))
+        return
+    end
+    pct = math.floor(math.max(0, math.min(100, pct)))
+    local status = read_line(battery_path .. "status")
+    local discharging = status == "Discharging"
+    local time = discharging and battery_time_left() or nil
 
     if discharging then
         -- Warn only for the lowest level reached (e.g. one warning, not two, when
@@ -167,16 +218,20 @@ if widgets.battery then vicious.register(widgets.battery, vicious.widgets.bat, f
                 text   = "Plug in the charger" .. (time and " (" .. time .. "h left)." or "."),
             })
         end
-    else
-        -- Charging, full, or plugged in but held at a charge limit ("not charging")
+    elseif status == "Charging" or status == "Full" or status == "Not charging" then
         battery_warned = {}
     end
 
     local color = (pct < 20 and colors.red) or (pct < 50 and colors.yellow) or colors.green
-    local value = (state == "+" and "+" or "") .. pct .. "%"
-    if discharging and time then value = value .. " " .. time .. "h" end
-    return label("bat", colored(value, color))
-end, 10, battery_name) end
+    local value = (status == "Charging" and "+" or "") .. pct .. "%"
+    if time then value = value .. " " .. time .. "h" end
+    widgets.battery:set_markup(label("bat", colored(value, color)))
+end
+
+if battery_path then
+    widgets.battery = wibox.widget.textbox()
+    gears.timer({ timeout = 10, autostart = true, call_now = true, callback = update_battery })
+end
 -- }}}
 
 -- {{{ Volume (PipeWire via wpctl). Click: mute, scroll: change volume.

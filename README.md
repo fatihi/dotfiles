@@ -24,7 +24,7 @@ Each top-level folder is a *package* whose contents mirror `$HOME`:
 ## Setup on a new machine
 
 ```bash
-sudo zypper install git stow awesome awesome-vicious awesome-freedesktop \
+sudo zypper install git stow awesome awesome-freedesktop \
                     wezterm rofi flameshot picom light-locker polkit-gnome NetworkManager-applet autorandr arandr \
                     brightnessctl playerctl wireplumber pulseaudio-utils \
                     gtk3-metatheme-dracula gtk4-metatheme-dracula fzf zoxide eza \
@@ -66,7 +66,7 @@ ignore theme names, so `gtk.css` imports the Dracula CSS directly.
 | `scaling.lua` | size of awesome's own UI per screen: measures each monitor's real DPI and uses 96/120/144 (the 14" 1920x1200 panel gets 1.25x); the bar, gaps and borders follow each screen (rescaled when a monitor changes resolution), menus/notifications/titlebars use the highest; apps are not affected |
 | `layouts.lua` | tile (default), tile.bottom, max, floating |
 | `menu.lua` | main menu and launcher icon |
-| `widgets.lua` | volume (wpctl, updated live via `pactl subscribe`), cpu, battery (`+` = charging, warns at 10% and 5%; hidden on machines without one), clock with calendar popup; on-screen popups for volume, mic and brightness; do-not-disturb indicator |
+| `widgets.lua` | volume (wpctl, updated live via `pactl subscribe`), CPU usage (`/proc/stat`), battery (`/sys/class/power_supply`; `+` = charging, warns at 10% and 5%; hidden on machines without one), clock with calendar popup; on-screen popups for volume, mic and brightness; do-not-disturb indicator |
 | `bar.lua` | wallpaper, tags (only those with windows, plus the current one), top bar sized per screen (systray on the primary screen) |
 | `keys.lua` | all key and mouse bindings |
 | `keyhelp.lua` | `Mod4+F1`: searchable list of all key bindings in rofi (fuzzy search over key, description and group, best matches first; Enter runs the binding) |
